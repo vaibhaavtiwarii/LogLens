@@ -1,0 +1,184 @@
+{
+  "signatures": [
+    {
+      "id": "sqli_001",
+      "name": "SQL Injection - OR-based",
+      "type": "sql_injection",
+      "severity": "high",
+      "pattern": "('\\s*(OR|AND)\\s+['\"]?\\d+['\"]?\\s*=\\s*['\"]?\\d+)",
+      "description": "Detects OR/AND based SQL injection attempts",
+      "field": "path"
+    },
+    {
+      "id": "sqli_002",
+      "name": "SQL Injection - UNION SELECT",
+      "type": "sql_injection",
+      "severity": "high",
+      "pattern": "(UNION\\s+(ALL\\s+)?SELECT)",
+      "description": "Detects UNION-based SQL injection attempts",
+      "field": "path"
+    },
+    {
+      "id": "sqli_003",
+      "name": "SQL Injection - DROP TABLE",
+      "type": "sql_injection",
+      "severity": "critical",
+      "pattern": "(DROP\\s+TABLE)",
+      "description": "Detects DROP TABLE SQL injection attempts",
+      "field": "path"
+    },
+    {
+      "id": "sqli_004",
+      "name": "SQL Injection - information_schema",
+      "type": "sql_injection",
+      "severity": "high",
+      "pattern": "(information_schema)",
+      "description": "Detects information_schema access attempts",
+      "field": "path"
+    },
+    {
+      "id": "sqli_005",
+      "name": "SQL Injection - sleep/benchmark",
+      "type": "sql_injection",
+      "severity": "high",
+      "pattern": "(sleep\\s*\\(|benchmark\\s*\\()",
+      "description": "Detects time-based blind SQL injection via sleep() or benchmark()",
+      "field": "path"
+    },
+    {
+      "id": "sqli_006",
+      "name": "SQL Injection - Comment Terminator",
+      "type": "sql_injection",
+      "severity": "medium",
+      "pattern": "(--|#|/\\*)",
+      "description": "Detects SQL comment-based injection terminators",
+      "field": "path"
+    },
+    {
+      "id": "xss_001",
+      "name": "XSS - Script Tag",
+      "type": "xss",
+      "severity": "high",
+      "pattern": "(<\\s*script)",
+      "description": "Detects <script> tag injection attempts",
+      "field": "path"
+    },
+    {
+      "id": "xss_002",
+      "name": "XSS - javascript: Protocol",
+      "type": "xss",
+      "severity": "high",
+      "pattern": "(javascript\\s*:)",
+      "description": "Detects javascript: protocol injection",
+      "field": "path"
+    },
+    {
+      "id": "xss_003",
+      "name": "XSS - Event Handler",
+      "type": "xss",
+      "severity": "high",
+      "pattern": "(onerror\\s*=|onload\\s*=|onmouseover\\s*=|onfocus\\s*=)",
+      "description": "Detects inline event handler injection (onerror, onload, etc.)",
+      "field": "path"
+    },
+    {
+      "id": "xss_004",
+      "name": "XSS - alert/prompt/confirm",
+      "type": "xss",
+      "severity": "medium",
+      "pattern": "(alert\\s*\\(|prompt\\s*\\(|confirm\\s*\\()",
+      "description": "Detects JavaScript dialog function calls in input",
+      "field": "path"
+    },
+    {
+      "id": "traversal_001",
+      "name": "Directory Traversal - Dot-Dot-Slash",
+      "type": "directory_traversal",
+      "severity": "high",
+      "pattern": "(\\.\\.\\/|\\.\\.\\.\\\\)",
+      "description": "Detects ../ or ..\\ path traversal attempts",
+      "field": "path"
+    },
+    {
+      "id": "traversal_002",
+      "name": "Directory Traversal - /etc/passwd",
+      "type": "directory_traversal",
+      "severity": "critical",
+      "pattern": "(\\/etc\\/(passwd|shadow|hosts))",
+      "description": "Detects attempts to access sensitive Unix files",
+      "field": "path"
+    },
+    {
+      "id": "traversal_003",
+      "name": "Directory Traversal - Windows System Files",
+      "type": "directory_traversal",
+      "severity": "critical",
+      "pattern": "(windows[\\\\/]system32|boot\\.ini|win\\.ini)",
+      "description": "Detects attempts to access Windows system files",
+      "field": "path"
+    },
+    {
+      "id": "cmdi_001",
+      "name": "Command Injection - Pipe/Semicolon",
+      "type": "command_injection",
+      "severity": "critical",
+      "pattern": "(;\\s*(ls|cat|id|whoami|uname|pwd|wget|curl)|\\|\\s*(cat|ls|id|whoami))",
+      "description": "Detects command injection via semicolon or pipe operators",
+      "field": "path"
+    },
+    {
+      "id": "cmdi_002",
+      "name": "Command Injection - Backtick / $()",
+      "type": "command_injection",
+      "severity": "critical",
+      "pattern": "(`[^`]+`|\\$\\([^)]+\\))",
+      "description": "Detects command injection via backtick or $() substitution",
+      "field": "path"
+    },
+    {
+      "id": "scanner_001",
+      "name": "Scanner - Nikto",
+      "type": "scanner",
+      "severity": "medium",
+      "pattern": "(nikto)",
+      "description": "Detects Nikto vulnerability scanner user-agent",
+      "field": "user_agent"
+    },
+    {
+      "id": "scanner_002",
+      "name": "Scanner - sqlmap",
+      "type": "scanner",
+      "severity": "medium",
+      "pattern": "(sqlmap)",
+      "description": "Detects sqlmap SQL injection scanner user-agent",
+      "field": "user_agent"
+    },
+    {
+      "id": "scanner_003",
+      "name": "Scanner - Nmap",
+      "type": "scanner",
+      "severity": "medium",
+      "pattern": "(nmap|masscan)",
+      "description": "Detects Nmap/Masscan network scanner user-agent",
+      "field": "user_agent"
+    },
+    {
+      "id": "scanner_004",
+      "name": "Scanner - DirBuster/Gobuster",
+      "type": "scanner",
+      "severity": "medium",
+      "pattern": "(dirbuster|gobuster|feroxbuster)",
+      "description": "Detects directory brute-force scanner user-agent",
+      "field": "user_agent"
+    },
+    {
+      "id": "xss_005",
+      "name": "XSS - img/svg Tag Injection",
+      "type": "xss",
+      "severity": "high",
+      "pattern": "(<\\s*(img|svg|iframe|embed|object)\\s)",
+      "description": "Detects HTML tag injection via img, svg, iframe, embed, or object tags",
+      "field": "path"
+    }
+  ]
+}
