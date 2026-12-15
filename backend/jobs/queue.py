@@ -14,6 +14,7 @@ import traceback
 import uuid
 from datetime import datetime, timezone
 
+import config
 from parser.log_parser import stream_parse
 from detection.threat_detector import detect_threats
 from analysis.analyzer import build_report
@@ -91,6 +92,7 @@ def _process_job(job_id: str):
     """
     _update(job_id, status="processing", progress=0)
 
+    file_path = None
     try:
         job = get_job(job_id)
         if job is None:
@@ -131,3 +133,13 @@ def _process_job(job_id: str):
             progress=100,
             error=f"{type(exc).__name__}: {exc}\n{traceback.format_exc()}",
         )
+    finally:
+        # Remove temporary uploaded files after processing; never delete demo.log
+        if file_path:
+            abs_upload = os.path.abspath(config.UPLOAD_FOLDER)
+            abs_file = os.path.abspath(file_path)
+            if abs_file.startswith(abs_upload + os.sep) and os.path.exists(abs_file):
+                try:
+                    os.remove(abs_file)
+                except OSError:
+                    pass

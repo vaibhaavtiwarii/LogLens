@@ -14,7 +14,7 @@ import io
 import os
 import uuid
 
-from flask import Flask, jsonify, request, Response
+from flask import Flask, jsonify, request, Response, send_from_directory
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
@@ -25,8 +25,19 @@ from jobs.queue import submit_job, get_job
 # App factory
 # ---------------------------------------------------------------------------
 
-app = Flask(__name__)
-CORS(app)  # Allow all origins for development
+_FRONTEND_DIST = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "frontend", "dist")
+)
+
+app = Flask(
+    __name__,
+    static_folder=_FRONTEND_DIST if os.path.isdir(_FRONTEND_DIST) else None,
+    static_url_path="",
+)
+_allowed_origins = os.environ.get(
+    "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+).split(",")
+CORS(app, origins=_allowed_origins)
 
 app.config["UPLOAD_FOLDER"] = config.UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_CONTENT_LENGTH
@@ -43,9 +54,34 @@ def _allowed_file(filename: str) -> bool:
     )
 
 
+def _is_valid_uuid(value: str) -> bool:
+    """Return True when *value* is a valid UUID string."""
+    try:
+        uuid.UUID(value)
+        return True
+    except (ValueError, TypeError):
+        return False
+
+
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
+
+@app.route("/", defaults={"path": ""})
+@app.route("/<path:path>")
+def serve_frontend(path: str):
+    """Serve the built React frontend when frontend/dist is present."""
+    if path.startswith("api/"):
+        return jsonify({"error": "Resource not found"}), 404
+    if os.path.isdir(_FRONTEND_DIST):
+        target = os.path.join(_FRONTEND_DIST, path)
+        if path and os.path.isfile(target):
+            return send_from_directory(_FRONTEND_DIST, path)
+        index_path = os.path.join(_FRONTEND_DIST, "index.html")
+        if os.path.isfile(index_path):
+            return send_from_directory(_FRONTEND_DIST, "index.html")
+    return jsonify({"status": "LogLens API running"}), 200
+
 
 @app.route("/api/upload", methods=["POST"])
 def upload_file():
@@ -99,6 +135,8 @@ def run_demo():
 @app.route("/api/jobs/<job_id>", methods=["GET"])
 def job_status(job_id: str):
     """Poll the status and progress of a processing job."""
+    if not _is_valid_uuid(job_id):
+        return jsonify({"error": "Invalid job ID"}), 400
     job = get_job(job_id)
     if job is None:
         return jsonify({"error": "Job not found"}), 404
@@ -113,6 +151,8 @@ def job_status(job_id: str):
 @app.route("/api/jobs/<job_id>/report", methods=["GET"])
 def job_report(job_id: str):
     """Return the full analysis report (only when status == completed)."""
+    if not _is_valid_uuid(job_id):
+        return jsonify({"error": "Invalid job ID"}), 400
     job = get_job(job_id)
     if job is None:
         return jsonify({"error": "Job not found"}), 404
@@ -130,6 +170,8 @@ def job_report(job_id: str):
 @app.route("/api/export/<job_id>", methods=["GET"])
 def export_csv(job_id: str):
     """Export detected threats as a downloadable CSV file."""
+    if not _is_valid_uuid(job_id):
+        return jsonify({"error": "Invalid job ID"}), 400
     job = get_job(job_id)
     if job is None:
         return jsonify({"error": "Job not found"}), 404
