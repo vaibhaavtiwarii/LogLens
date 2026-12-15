@@ -11,6 +11,7 @@ import os
 import re
 from collections import defaultdict
 from datetime import datetime, timedelta
+from urllib.parse import unquote_plus
 
 from geoip.lookup import lookup_ip
 
@@ -133,10 +134,12 @@ def detect_threats(entries: list[dict], progress_callback=None) -> list[dict]:
     total = len(entries)
 
     for idx, entry in enumerate(entries):
-        # Check each signature against the appropriate field
+        # Check each signature against the appropriate field (raw and URL-decoded)
         for sig in _SIGNATURES:
             field_value = entry.get(sig["field"], "")
             match = sig["_compiled"].search(field_value)
+            if not match and "%" in field_value:
+                match = sig["_compiled"].search(unquote_plus(field_value))
             if match:
                 geo = lookup_ip(entry["ip"])
                 threats.append({

@@ -16,7 +16,7 @@ export default function TopAttackers({ attackers = [] }) {
       <div className="card-header">
         <div>
           <div className="card-title">
-            <ShieldAlert size={18} color="#ef4444" />
+            <ShieldAlert size={18} color="#dc2626" />
             Top Attackers
           </div>
           <div className="card-subtitle">Most active malicious IP addresses</div>
@@ -38,7 +38,7 @@ export default function TopAttackers({ attackers = [] }) {
           <tbody>
             {top10.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={6} style={{ textAlign: 'center', color: '#64748b' }}>
                   No attackers detected.
                 </td>
               </tr>
@@ -52,7 +52,7 @@ export default function TopAttackers({ attackers = [] }) {
                       {countryToFlag(attacker.country)} {attacker.country}
                     </span>
                   </td>
-                  <td style={{ fontWeight: 700, color: '#f8fafc' }}>
+                  <td style={{ fontWeight: 700, color: '#0f172a' }}>
                     {attacker.count}
                   </td>
                   <td>

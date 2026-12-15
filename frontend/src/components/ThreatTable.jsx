@@ -60,7 +60,7 @@ export default function ThreatTable({ threats = [] }) {
       <div className="card-header">
         <div>
           <div className="card-title">
-            <ListFilter size={18} color="#00d4ff" />
+            <ListFilter size={18} color="#222222" />
             Threat Details ({filtered.length})
           </div>
           <div className="card-subtitle">
@@ -134,7 +134,7 @@ export default function ThreatTable({ threats = [] }) {
           <tbody>
             {pageItems.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={8} style={{ textAlign: 'center', color: '#64748b' }}>
                   No threats match the selected filters.
                 </td>
               </tr>

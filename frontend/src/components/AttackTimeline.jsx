@@ -1,7 +1,7 @@
 import {
   ResponsiveContainer,
-  AreaChart,
-  Area,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -11,12 +11,12 @@ import {
 import { Activity } from 'lucide-react';
 
 const TYPE_COLORS = {
-  sql_injection: '#ef4444',
-  xss: '#f97316',
-  directory_traversal: '#a855f7',
-  brute_force: '#eab308',
-  scanner: '#00d4ff',
-  command_injection: '#ec4899',
+  sql_injection: '#dc2626',
+  xss: '#ea580c',
+  directory_traversal: '#9333ea',
+  brute_force: '#d97706',
+  scanner: '#0284c7',
+  command_injection: '#db2777',
 };
 
 function formatHour(iso) {
@@ -56,59 +56,57 @@ export default function AttackTimeline({ timeline = [] }) {
       <div className="card-header">
         <div>
           <div className="card-title">
-            <Activity size={18} color="#00d4ff" />
-            Attack Timeline
+            <Activity size={18} color="#222222" />
+            Attacks per Hour
           </div>
-          <div className="card-subtitle">Attacks per hour grouped by threat type</div>
+          <div className="card-subtitle">Attack timeline grouped by threat category</div>
         </div>
       </div>
 
       <div style={{ width: '100%', height: 290 }}>
         <ResponsiveContainer>
-          <AreaChart data={chartData} margin={{ top: 10, right: 16, left: -12, bottom: 0 }}>
-            <defs>
-              {allTypes.map((t) => {
-                const color = TYPE_COLORS[t] || '#38bdf8';
-                return (
-                  <linearGradient key={t} id={`grad-${t}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={color} stopOpacity={0.5} />
-                    <stop offset="95%" stopColor={color} stopOpacity={0.04} />
-                  </linearGradient>
-                );
-              })}
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-            <XAxis dataKey="hourLabel" stroke="#94a3b8" fontSize={12} />
-            <YAxis stroke="#94a3b8" fontSize={12} allowDecimals={false} />
+          <LineChart data={chartData} margin={{ top: 10, right: 16, left: -12, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
+            <XAxis dataKey="hourLabel" stroke="#666666" fontSize={12} />
+            <YAxis stroke="#666666" fontSize={12} allowDecimals={false} />
             <Tooltip
               contentStyle={{
-                backgroundColor: '#0f172a',
-                border: '1px solid #1e293b',
-                borderRadius: '8px',
-                color: '#e2e8f0',
+                backgroundColor: '#ffffff',
+                border: '1px solid #222222',
+                borderRadius: '6px',
+                color: '#222222',
                 fontSize: '0.82rem',
               }}
             />
             <Legend
               formatter={(value) => formatTypeLabel(value)}
-              wrapperStyle={{ fontSize: '0.78rem', color: '#cbd5e1' }}
+              wrapperStyle={{ fontSize: '0.78rem', color: '#444444' }}
+            />
+            <Line
+              type="monotone"
+              dataKey="total"
+              name="total_attacks"
+              stroke="#222222"
+              strokeWidth={2.5}
+              dot={{ r: 3 }}
+              activeDot={{ r: 5 }}
             />
             {allTypes.map((t) => {
-              const color = TYPE_COLORS[t] || '#38bdf8';
+              const color = TYPE_COLORS[t] || '#2563eb';
               return (
-                <Area
+                <Line
                   key={t}
                   type="monotone"
                   dataKey={t}
                   name={t}
-                  stackId="1"
                   stroke={color}
                   strokeWidth={2}
-                  fill={`url(#grad-${t})`}
+                  dot={{ r: 2.5 }}
+                  activeDot={{ r: 4 }}
                 />
               );
             })}
-          </AreaChart>
+          </LineChart>
         </ResponsiveContainer>
       </div>
     </div>

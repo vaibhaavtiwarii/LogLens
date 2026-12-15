@@ -6,9 +6,9 @@ const GEO_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json'
 
 function getMarkerColor(count, maxCount) {
   const ratio = maxCount > 0 ? count / maxCount : 0;
-  if (ratio > 0.65) return '#ef4444';
-  if (ratio > 0.35) return '#f59e0b';
-  return '#00d4ff';
+  if (ratio > 0.65) return '#dc2626';
+  if (ratio > 0.35) return '#d97706';
+  return '#222222';
 }
 
 export default function GeoMap({ geoData = [] }) {
@@ -20,7 +20,7 @@ export default function GeoMap({ geoData = [] }) {
       <div className="card-header">
         <div>
           <div className="card-title">
-            <Globe size={18} color="#00d4ff" />
+            <Globe size={18} color="#222222" />
             Attack Origins
           </div>
           <div className="card-subtitle">Geographic distribution of attacking IPs</div>
@@ -39,12 +39,12 @@ export default function GeoMap({ geoData = [] }) {
                 <Geography
                   key={geo.rsmKey}
                   geography={geo}
-                  fill="#1a1a2e"
-                  stroke="#2a2a4a"
-                  strokeWidth={0.5}
+                  fill="#e4e4e4"
+                  stroke="#cccccc"
+                  strokeWidth={0.6}
                   style={{
                     default: { outline: 'none' },
-                    hover: { fill: '#222645', outline: 'none' },
+                    hover: { fill: '#d4d4d4', outline: 'none' },
                     pressed: { outline: 'none' },
                   }}
                 />
@@ -78,7 +78,7 @@ export default function GeoMap({ geoData = [] }) {
         {hovered && (
           <div className="geomap-tooltip">
             <strong>{hovered.country}</strong> ({hovered.country_code}):{' '}
-            <span style={{ color: '#00d4ff', fontWeight: 600 }}>
+            <span style={{ color: '#222222', fontWeight: 700 }}>
               {hovered.count} threats
             </span>
           </div>

@@ -23,29 +23,29 @@ export default function SummaryCards({ summary }) {
       label: 'Total Log Lines',
       value: (summary?.total_lines ?? 0).toLocaleString(),
       icon: FileText,
-      color: '#00d4ff',
-      bg: 'rgba(0, 212, 255, 0.14)',
+      color: '#222222',
+      bg: '#f3f3f3',
     },
     {
       label: 'Threats Detected',
       value: (summary?.total_threats ?? 0).toLocaleString(),
       icon: AlertTriangle,
-      color: '#ef4444',
-      bg: 'rgba(239, 68, 68, 0.16)',
+      color: '#dc2626',
+      bg: '#fef2f2',
     },
     {
       label: 'Unique Attackers',
       value: (summary?.unique_attackers ?? 0).toLocaleString(),
       icon: Users,
-      color: '#f59e0b',
-      bg: 'rgba(245, 158, 11, 0.16)',
+      color: '#222222',
+      bg: '#f3f3f3',
     },
     {
       label: 'Time Range',
       value: formatTimeRange(summary?.time_range),
       icon: Clock,
-      color: '#22c55e',
-      bg: 'rgba(34, 197, 94, 0.14)',
+      color: '#222222',
+      bg: '#f3f3f3',
       smallText: true,
     },
   ];
@@ -60,7 +60,7 @@ export default function SummaryCards({ summary }) {
               <div className="summary-label">{card.label}</div>
               <div
                 className={`summary-value ${card.smallText ? 'small-text' : ''}`}
-                style={card.label === 'Threats Detected' ? { color: '#f87171' } : undefined}
+                style={card.label === 'Threats Detected' ? { color: '#dc2626' } : undefined}
               >
                 {card.value}
               </div>

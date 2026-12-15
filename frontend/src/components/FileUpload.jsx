@@ -34,11 +34,17 @@ export default function FileUpload({ onUpload, onLoadDemo, error, isSubmitting }
 
   return (
     <div className="upload-wrapper">
+      <div className="upload-meta-bar">
+        <span>SIEM-Lite Log Analyzer</span>
+        <span className="meta-box">Apache / Nginx CLF</span>
+        <span>Streaming Engine</span>
+      </div>
+
       <div className="upload-hero">
-        <h1>SIEM-Lite Server Log Analyzer</h1>
+        <h1>Security Log Analysis</h1>
         <p>
-          Upload an Apache or Nginx Common Log Format file to detect SQL injection,
-          XSS, directory traversal, command injection, and brute force attacks.
+          Upload a server log file to parse traffic line-by-line, match attack
+          signatures, and inspect who attacked you, how, and when.
         </p>
       </div>
 
@@ -49,7 +55,7 @@ export default function FileUpload({ onUpload, onLoadDemo, error, isSubmitting }
         >
           <input {...getInputProps()} />
           <div className="dropzone-icon">
-            <Upload size={26} />
+            <Upload size={24} />
           </div>
           <div className="dropzone-title">
             {isDragActive
@@ -64,7 +70,7 @@ export default function FileUpload({ onUpload, onLoadDemo, error, isSubmitting }
         {selectedFile && (
           <div className="selected-file">
             <div className="selected-file-meta">
-              <FileText size={18} color="#00d4ff" />
+              <FileText size={18} color="#222222" />
               <span className="selected-file-name">{selectedFile.name}</span>
             </div>
             <span className="selected-file-size">{formatBytes(selectedFile.size)}</span>
@@ -85,19 +91,19 @@ export default function FileUpload({ onUpload, onLoadDemo, error, isSubmitting }
             onClick={handleAnalyze}
             disabled={!selectedFile || isSubmitting}
           >
-            <Play size={16} />
+            <Play size={15} />
             Analyze Log
           </button>
 
-          <div className="divider-or">or try sample data</div>
+          <div className="divider-or">or evaluate with sample data</div>
 
           <button
             type="button"
-            className="btn btn-demo"
+            className="btn btn-secondary"
             onClick={onLoadDemo}
             disabled={isSubmitting}
           >
-            <Sparkles size={17} />
+            <Sparkles size={15} />
             Load Demo Log
           </button>
         </div>

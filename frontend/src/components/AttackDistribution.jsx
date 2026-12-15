@@ -2,12 +2,12 @@ import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recha
 import { PieChart as PieIcon } from 'lucide-react';
 
 const TYPE_COLORS = {
-  sql_injection: '#ef4444',
-  xss: '#f97316',
-  directory_traversal: '#a855f7',
-  brute_force: '#eab308',
-  scanner: '#00d4ff',
-  command_injection: '#ec4899',
+  sql_injection: '#dc2626',
+  xss: '#ea580c',
+  directory_traversal: '#9333ea',
+  brute_force: '#d97706',
+  scanner: '#0284c7',
+  command_injection: '#db2777',
 };
 
 function formatTypeLabel(type) {
@@ -29,7 +29,7 @@ export default function AttackDistribution({ distribution = [], totalThreats = 0
       <div className="card-header">
         <div>
           <div className="card-title">
-            <PieIcon size={18} color="#00d4ff" />
+            <PieIcon size={18} color="#222222" />
             Attack Distribution
           </div>
           <div className="card-subtitle">Breakdown by attack signature</div>
@@ -60,14 +60,14 @@ export default function AttackDistribution({ distribution = [], totalThreats = 0
                 name,
               ]}
               contentStyle={{
-                backgroundColor: '#0f172a',
-                border: '1px solid #1e293b',
-                borderRadius: '8px',
-                color: '#e2e8f0',
+                backgroundColor: '#ffffff',
+                border: '1px solid #222222',
+                borderRadius: '6px',
+                color: '#222222',
                 fontSize: '0.82rem',
               }}
             />
-            <Legend wrapperStyle={{ fontSize: '0.76rem', color: '#cbd5e1' }} />
+            <Legend wrapperStyle={{ fontSize: '0.76rem', color: '#444444' }} />
           </PieChart>
         </ResponsiveContainer>
 
@@ -81,10 +81,10 @@ export default function AttackDistribution({ distribution = [], totalThreats = 0
             pointerEvents: 'none',
           }}
         >
-          <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#f8fafc' }}>
+          <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#222222' }}>
             {totalThreats}
           </div>
-          <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Threats</div>
+          <div style={{ fontSize: '0.7rem', color: '#777777' }}>Threats</div>
         </div>
       </div>
     </div>

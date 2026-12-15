@@ -11,7 +11,7 @@ import tempfile
 # File Upload Settings
 # ---------------------------------------------------------------------------
 UPLOAD_FOLDER = os.path.join(tempfile.gettempdir(), "loglens_uploads")
-MAX_CONTENT_LENGTH = 100 * 1024 * 1024  # 100 MB
+MAX_CONTENT_LENGTH = 500 * 1024 * 1024  # 500 MB
 ALLOWED_EXTENSIONS = {"log", "txt"}
 
 # Ensure the upload directory exists on import

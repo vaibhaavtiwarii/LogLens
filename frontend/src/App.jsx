@@ -102,7 +102,12 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Header showNewAnalysis={view === 'dashboard'} onNewAnalysis={handleReset} />
+      <Header
+        showNewAnalysis={view === 'dashboard'}
+        onNewAnalysis={handleReset}
+        onLoadDemo={handleLoadDemo}
+        isSubmitting={isSubmitting}
+      />
 
       <main className="app-main">
         {view === 'upload' && (
@@ -124,8 +129,8 @@ export default function App() {
             <div className="progress-track">
               <div className="progress-fill" style={{ width: `${progress}%` }} />
             </div>
-            <div className="mono" style={{ color: '#00d4ff' }}>
-              {progress}% — Job {jobId?.slice(0, 8)}
+            <div className="mono" style={{ color: '#222222', fontWeight: 600 }}>
+              {progress}% — Job ID: {jobId}
             </div>
           </div>
         )}

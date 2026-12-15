@@ -16,6 +16,7 @@ import uuid
 
 from flask import Flask, jsonify, request, Response
 from flask_cors import CORS
+from werkzeug.utils import secure_filename
 
 import config
 from jobs.queue import submit_job, get_job
@@ -63,16 +64,18 @@ def upload_file():
         if not _allowed_file(file.filename):
             return jsonify({"error": "File type not allowed. Use .log or .txt"}), 400
 
-        # Stream to a unique temp file
-        safe_name = f"{uuid.uuid4().hex}_{file.filename}"
+        # Stream to a unique, sanitized temp file inside UPLOAD_FOLDER
+        clean_name = secure_filename(file.filename) or "upload.log"
+        safe_name = f"{uuid.uuid4().hex}_{clean_name}"
         dest_path = os.path.join(app.config["UPLOAD_FOLDER"], safe_name)
         file.save(dest_path)
 
         job_id = submit_job(dest_path)
         return jsonify({"job_id": job_id}), 202
 
-    except Exception as exc:
-        return jsonify({"error": f"Upload failed: {exc}"}), 500
+    except Exception:
+        app.logger.exception("File upload failed")
+        return jsonify({"error": "Upload failed. Please check the file and try again."}), 500
 
 
 @app.route("/api/demo", methods=["POST"])
@@ -88,8 +91,9 @@ def run_demo():
         job_id = submit_job(_DEMO_LOG_PATH)
         return jsonify({"job_id": job_id}), 202
 
-    except Exception as exc:
-        return jsonify({"error": f"Demo failed: {exc}"}), 500
+    except Exception:
+        app.logger.exception("Demo analysis failed")
+        return jsonify({"error": "Failed to start demo analysis."}), 500
 
 
 @app.route("/api/jobs/<job_id>", methods=["GET"])
@@ -135,7 +139,12 @@ def export_csv(job_id: str):
 
     threats = job["result"].get("threats", [])
 
-    # Build CSV in-memory
+    # Build CSV in-memory with formula-injection neutralization
+    def _sanitize_csv_cell(val):
+        if isinstance(val, str) and val and val[0] in ("=", "+", "-", "@", "\t", "\r"):
+            return f"'{val}"
+        return val
+
     output = io.StringIO()
     fieldnames = [
         "line_number", "ip", "timestamp", "method", "path",
@@ -145,7 +154,8 @@ def export_csv(job_id: str):
     writer = csv.DictWriter(output, fieldnames=fieldnames, extrasaction="ignore")
     writer.writeheader()
     for threat in threats:
-        writer.writerow(threat)
+        sanitized = {k: _sanitize_csv_cell(threat.get(k)) for k in fieldnames}
+        writer.writerow(sanitized)
 
     csv_content = output.getvalue()
     output.close()
@@ -163,9 +173,18 @@ def export_csv(job_id: str):
 # Error handlers
 # ---------------------------------------------------------------------------
 
+@app.after_request
+def add_security_headers(response):
+    """Attach baseline HTTP security headers to all API responses."""
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
 @app.errorhandler(413)
 def too_large(_e):
-    return jsonify({"error": "File too large. Maximum size is 100 MB."}), 413
+    return jsonify({"error": "File too large. Maximum size is 500 MB."}), 413
 
 
 @app.errorhandler(404)
@@ -183,4 +202,6 @@ def server_error(_e):
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    host = os.environ.get("FLASK_HOST", "127.0.0.1")
+    debug = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
+    app.run(host=host, port=5000, debug=debug)

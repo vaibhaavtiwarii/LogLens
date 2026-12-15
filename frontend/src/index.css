@@ -1,19 +1,20 @@
 :root {
-  --bg-primary: #0a0a1a;
-  --bg-secondary: #0f1328;
-  --bg-card: #111827;
-  --bg-card-hover: #162033;
-  --border-color: #1e293b;
-  --border-glow: rgba(0, 212, 255, 0.35);
-  --accent-cyan: #00d4ff;
-  --accent-cyan-dim: rgba(0, 212, 255, 0.14);
-  --severity-critical: #dc2626;
-  --severity-high: #ef4444;
-  --severity-medium: #f59e0b;
-  --severity-low: #22c55e;
-  --text-primary: #e2e8f0;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --bg-primary: #f3f3f3;
+  --bg-secondary: #e9e9e9;
+  --bg-card: #ffffff;
+  --bg-card-hover: #fafafa;
+  --border-color: #dedede;
+  --border-strong: #222222;
+  --accent-primary: #222222;
+  --accent-primary-hover: #000000;
+  --accent-primary-dim: #eaeaea;
+  --severity-critical: #b91c1c;
+  --severity-high: #dc2626;
+  --severity-medium: #d97706;
+  --severity-low: #16a34a;
+  --text-primary: #222222;
+  --text-secondary: #555555;
+  --text-muted: #777777;
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -26,6 +27,10 @@
   padding: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 html,
 body {
   min-height: 100%;
@@ -34,12 +39,6 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-}
-
-body {
-  background-image:
-    radial-gradient(circle at 15% 15%, rgba(0, 212, 255, 0.06), transparent 35%),
-    radial-gradient(circle at 85% 80%, rgba(239, 68, 68, 0.05), transparent 40%);
 }
 
 ::-webkit-scrollbar {
@@ -52,12 +51,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #293548;
+  background: #cccccc;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b4b63;
+  background: #aaaaaa;
 }
 
 @keyframes fadeIn {
@@ -72,21 +71,11 @@ body {
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes pulseGlow {
-  0%,
-  100% {
-    box-shadow: 0 0 12px rgba(0, 212, 255, 0.25);
-  }
-  50% {
-    box-shadow: 0 0 24px rgba(0, 212, 255, 0.5);
   }
 }
 
