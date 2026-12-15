@@ -46,6 +46,9 @@ app.config["MAX_CONTENT_LENGTH"] = config.MAX_CONTENT_LENGTH
 # Path to the built-in demo log
 _DEMO_LOG_PATH = os.path.join(os.path.dirname(__file__), "sample_logs", "demo.log")
 
+# Active chunked uploads: upload_id -> {"path": str, "bytes": int}
+_CHUNK_UPLOADS: dict[str, dict] = {}
+
 
 def _allowed_file(filename: str) -> bool:
     """Return True when *filename* has an allowed extension."""
@@ -114,6 +117,65 @@ def upload_file():
     except Exception:
         app.logger.exception("File upload failed")
         return jsonify({"error": "Upload failed. Please check the file and try again."}), 500
+
+
+@app.route("/api/upload/init", methods=["POST"])
+def upload_init():
+    """Initialize a chunked upload session for large log files."""
+    data = request.get_json(silent=True) or {}
+    raw_name = data.get("filename", "")
+    if not raw_name or not _allowed_file(raw_name):
+        return jsonify({"error": "File type not allowed. Use .log or .txt"}), 400
+
+    clean_name = secure_filename(raw_name) or "upload.log"
+    upload_id = str(uuid.uuid4())
+    dest_path = os.path.join(app.config["UPLOAD_FOLDER"], f"{upload_id}_{clean_name}")
+    # Create empty file
+    with open(dest_path, "wb"):
+        pass
+
+    _CHUNK_UPLOADS[upload_id] = {"path": dest_path, "bytes": 0}
+    return jsonify({"upload_id": upload_id}), 201
+
+
+@app.route("/api/upload/chunk", methods=["POST"])
+def upload_chunk():
+    """Append a binary chunk (<= 10 MB) to an active chunked upload."""
+    upload_id = request.form.get("upload_id", "")
+    if not _is_valid_uuid(upload_id) or upload_id not in _CHUNK_UPLOADS:
+        return jsonify({"error": "Invalid or expired upload ID"}), 400
+
+    if "chunk" not in request.files:
+        return jsonify({"error": "Missing chunk data"}), 400
+
+    session = _CHUNK_UPLOADS[upload_id]
+    chunk_file = request.files["chunk"]
+    data = chunk_file.read()
+    new_size = session["bytes"] + len(data)
+    if new_size > config.MAX_CONTENT_LENGTH:
+        # Clean up oversized partial file
+        _CHUNK_UPLOADS.pop(upload_id, None)
+        if os.path.exists(session["path"]):
+            os.remove(session["path"])
+        return jsonify({"error": "File too large. Maximum size is 1 GB."}), 413
+
+    with open(session["path"], "ab") as fh:
+        fh.write(data)
+    session["bytes"] = new_size
+    return jsonify({"bytes_received": new_size}), 200
+
+
+@app.route("/api/upload/complete", methods=["POST"])
+def upload_complete():
+    """Finalize a chunked upload and start the async analysis job."""
+    data = request.get_json(silent=True) or {}
+    upload_id = data.get("upload_id", "")
+    if not _is_valid_uuid(upload_id) or upload_id not in _CHUNK_UPLOADS:
+        return jsonify({"error": "Invalid or expired upload ID"}), 400
+
+    session = _CHUNK_UPLOADS.pop(upload_id)
+    job_id = submit_job(session["path"])
+    return jsonify({"job_id": job_id}), 202
 
 
 @app.route("/api/demo", methods=["POST"])

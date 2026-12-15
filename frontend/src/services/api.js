@@ -1,4 +1,6 @@
 const API_BASE = '/api';
+const CHUNK_THRESHOLD_BYTES = 10 * 1024 * 1024; // 10 MB
+const CHUNK_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB per chunk (safe under proxy limits)
 
 async function handleResponse(res) {
   const data = await res.json().catch(() => ({}));
@@ -8,15 +10,53 @@ async function handleResponse(res) {
   return data;
 }
 
-export const uploadLog = async (file) => {
-  const formData = new FormData();
-  formData.append('file', file);
+export const uploadLog = async (file, onUploadProgress) => {
+  if (file.size <= CHUNK_THRESHOLD_BYTES) {
+    const formData = new FormData();
+    formData.append('file', file);
 
-  const res = await fetch(`${API_BASE}/upload`, {
+    const res = await fetch(`${API_BASE}/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (onUploadProgress) onUploadProgress(100);
+    return handleResponse(res);
+  }
+
+  // Chunked upload for large files (> 10 MB)
+  const initRes = await fetch(`${API_BASE}/upload/init`, {
     method: 'POST',
-    body: formData,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filename: file.name }),
   });
-  return handleResponse(res);
+  const { upload_id } = await handleResponse(initRes);
+
+  let offset = 0;
+  while (offset < file.size) {
+    const end = Math.min(offset + CHUNK_SIZE_BYTES, file.size);
+    const chunkBlob = file.slice(offset, end);
+    const formData = new FormData();
+    formData.append('upload_id', upload_id);
+    formData.append('chunk', chunkBlob, file.name);
+
+    const chunkRes = await fetch(`${API_BASE}/upload/chunk`, {
+      method: 'POST',
+      body: formData,
+    });
+    await handleResponse(chunkRes);
+
+    offset = end;
+    if (onUploadProgress) {
+      onUploadProgress(Math.round((offset / file.size) * 100));
+    }
+  }
+
+  const completeRes = await fetch(`${API_BASE}/upload/complete`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ upload_id }),
+  });
+  return handleResponse(completeRes);
 };
 
 export const loadDemo = async () => {

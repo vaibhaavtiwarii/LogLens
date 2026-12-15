@@ -9,7 +9,13 @@ function formatBytes(bytes) {
   return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }
 
-export default function FileUpload({ onUpload, onLoadDemo, error, isSubmitting }) {
+export default function FileUpload({
+  onUpload,
+  onLoadDemo,
+  error,
+  isSubmitting,
+  uploadProgress = 0,
+}) {
   const [selectedFile, setSelectedFile] = useState(null);
 
   const onDrop = useCallback((acceptedFiles) => {
@@ -84,6 +90,17 @@ export default function FileUpload({ onUpload, onLoadDemo, error, isSubmitting }
           </div>
         )}
 
+        {isSubmitting && uploadProgress > 0 && uploadProgress < 100 && (
+          <div style={{ marginTop: 14 }}>
+            <div className="progress-track" style={{ margin: '8px 0 6px' }}>
+              <div className="progress-fill" style={{ width: `${uploadProgress}%` }} />
+            </div>
+            <div className="mono" style={{ textAlign: 'center', fontSize: '0.78rem' }}>
+              Uploading chunks: {uploadProgress}%
+            </div>
+          </div>
+        )}
+
         <div className="upload-actions">
           <button
             type="button"
@@ -92,7 +109,7 @@ export default function FileUpload({ onUpload, onLoadDemo, error, isSubmitting }
             disabled={!selectedFile || isSubmitting}
           >
             <Play size={15} />
-            Analyze Log
+            {isSubmitting && uploadProgress > 0 ? `Uploading (${uploadProgress}%)` : 'Analyze Log'}
           </button>
 
           <div className="divider-or">or evaluate with sample data</div>

@@ -13,6 +13,7 @@ export default function App() {
   const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const pollRef = useRef(null);
 
   const stopPolling = () => {
@@ -68,13 +69,15 @@ export default function App() {
   const handleUpload = async (file) => {
     try {
       setIsSubmitting(true);
+      setUploadProgress(0);
       setError(null);
-      const data = await uploadLog(file);
+      const data = await uploadLog(file, (pct) => setUploadProgress(pct));
       startJobPolling(data.job_id);
     } catch (err) {
       setError(err.message || 'File upload failed.');
     } finally {
       setIsSubmitting(false);
+      setUploadProgress(0);
     }
   };
 
@@ -116,6 +119,7 @@ export default function App() {
             onLoadDemo={handleLoadDemo}
             error={error}
             isSubmitting={isSubmitting}
+            uploadProgress={uploadProgress}
           />
         )}
 
