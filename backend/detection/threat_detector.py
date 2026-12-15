@@ -9,7 +9,7 @@ login attempts) by tracking 401 responses per source IP.
 import json
 import os
 import re
-from collections import defaultdict
+from collections import defaultdict, deque
 from datetime import datetime, timedelta
 from urllib.parse import unquote_plus
 
@@ -112,6 +112,92 @@ def _safe_parse_ts(ts_str: str):
 # ---------------------------------------------------------------------------
 # Signature-based detection
 # ---------------------------------------------------------------------------
+
+
+def detect_entry(entry: dict) -> dict | None:
+    """Check a single parsed log entry against all compiled regex signatures."""
+    for sig in _SIGNATURES:
+        field_value = entry.get(sig["field"], "")
+        match = sig["_compiled"].search(field_value)
+        if not match and "%" in field_value:
+            match = sig["_compiled"].search(unquote_plus(field_value))
+        if match:
+            geo = lookup_ip(entry["ip"])
+            return {
+                "line_number": entry["line_number"],
+                "ip": entry["ip"],
+                "timestamp": entry["timestamp"],
+                "method": entry["method"],
+                "path": entry["path"],
+                "status_code": entry["status_code"],
+                "user_agent": entry["user_agent"],
+                "type": sig["type"],
+                "severity": sig["severity"],
+                "matched_pattern": match.group(0),
+                "signature_id": sig["id"],
+                "country": geo.get("country", "Unknown"),
+                "city": geo.get("city", "Unknown"),
+                "latitude": geo.get("latitude", 0),
+                "longitude": geo.get("longitude", 0),
+            }
+    return None
+
+
+class BruteForceTracker:
+    """Streaming sliding-window detector for high-frequency 401 responses."""
+
+    def __init__(self, threshold: int = _BRUTE_THRESHOLD, window: timedelta = _BRUTE_WINDOW):
+        self._threshold = threshold
+        self._window = window
+        self._windows: dict[str, deque] = defaultdict(deque)
+        self._flagged_ips: set[str] = set()
+
+    def process(self, entry: dict) -> list[dict]:
+        """Track a 401 entry; return newly flagged threat dicts when threshold is met."""
+        if entry["status_code"] != 401:
+            return []
+
+        ip = entry["ip"]
+        if ip in self._flagged_ips:
+            return []
+
+        ts = _safe_parse_ts(entry["timestamp"])
+        if ts is None:
+            return []
+
+        dq = self._windows[ip]
+        dq.append((ts, entry))
+
+        # Evict entries outside the sliding time window
+        while dq and (ts - dq[0][0]) > self._window:
+            dq.popleft()
+
+        if len(dq) >= self._threshold:
+            self._flagged_ips.add(ip)
+            geo = lookup_ip(ip)
+            count = len(dq)
+            flagged = []
+            for _ts, item in dq:
+                flagged.append({
+                    "line_number": item["line_number"],
+                    "ip": item["ip"],
+                    "timestamp": item["timestamp"],
+                    "method": item["method"],
+                    "path": item["path"],
+                    "status_code": item["status_code"],
+                    "user_agent": item["user_agent"],
+                    "type": "brute_force",
+                    "severity": "high",
+                    "matched_pattern": f"{count}x 401 from {ip} in 5 min",
+                    "signature_id": "bf_001",
+                    "country": geo.get("country", "Unknown"),
+                    "city": geo.get("city", "Unknown"),
+                    "latitude": geo.get("latitude", 0),
+                    "longitude": geo.get("longitude", 0),
+                })
+            dq.clear()
+            return flagged
+        return []
 
 
 def detect_threats(entries: list[dict], progress_callback=None) -> list[dict]:

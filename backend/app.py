@@ -12,6 +12,7 @@ Run with:
 import csv
 import io
 import os
+import shutil
 import uuid
 
 from flask import Flask, jsonify, request, Response, send_from_directory
@@ -100,11 +101,12 @@ def upload_file():
         if not _allowed_file(file.filename):
             return jsonify({"error": "File type not allowed. Use .log or .txt"}), 400
 
-        # Stream to a unique, sanitized temp file inside UPLOAD_FOLDER
+        # Stream upload to disk in 1 MB chunks to handle up to 1 GB files efficiently
         clean_name = secure_filename(file.filename) or "upload.log"
         safe_name = f"{uuid.uuid4().hex}_{clean_name}"
         dest_path = os.path.join(app.config["UPLOAD_FOLDER"], safe_name)
-        file.save(dest_path)
+        with open(dest_path, "wb") as out_fh:
+            shutil.copyfileobj(file.stream, out_fh, length=1024 * 1024)
 
         job_id = submit_job(dest_path)
         return jsonify({"job_id": job_id}), 202
@@ -226,7 +228,7 @@ def add_security_headers(response):
 
 @app.errorhandler(413)
 def too_large(_e):
-    return jsonify({"error": "File too large. Maximum size is 500 MB."}), 413
+    return jsonify({"error": "File too large. Maximum size is 1 GB."}), 413
 
 
 @app.errorhandler(404)

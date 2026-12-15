@@ -60,7 +60,7 @@ Persevex-Project2/
 ├── render.yaml                       # Single-service Render deployment blueprint
 ├── backend/
 │   ├── app.py                        # Flask REST API, security headers, static serving
-│   ├── config.py                     # Upload folder, 500 MB limit, allowed extensions
+│   ├── config.py                     # Upload folder, 1 GB limit, allowed extensions
 │   ├── requirements.txt              # Flask, Flask-CORS, Gunicorn
 │   ├── parser/
 │   │   ├── __init__.py
@@ -155,9 +155,10 @@ LogLens is configured in `render.yaml` as a single-service deployment:
 
 Loading a 500 MB–1 GB log file all at once (`file.read()` or `readlines()`) can exhaust server RAM or crash the browser. LogLens handles large files using:
 
-1. **Line-by-Line Streaming (`stream_parse`):** Uploaded files are saved directly to disk and read via a Python generator (`for idx, raw_line in enumerate(fh, start=1)`), keeping parser memory usage near-constant regardless of file size.
-2. **Async Background Processing:** `POST /api/upload` immediately returns a `job_id` (`202 Accepted`) while parsing, detection, and aggregation run in a background thread. The frontend polls `GET /api/jobs/<job_id>` every 1.5 seconds for progress updates.
-3. **Automatic Temp Cleanup:** Uploaded temporary files are removed in a `finally` block once processing completes.
+1. **Chunked Upload + Single-Pass Streaming (`stream_parse`):** Uploaded files (up to 1 GB) are streamed to disk in 1 MB chunks (`shutil.copyfileobj`) and processed in a single pass via Python generators, keeping memory usage near-constant without loading all log lines into RAM.
+2. **Streaming Detection & Aggregation (`BruteForceTracker`, `ReportAccumulator`):** Signature matching, 5-minute sliding-window 401 tracking, and dashboard aggregations run incrementally per log line.
+3. **Async Background Processing:** `POST /api/upload` immediately returns a `job_id` (`202 Accepted`) while the streaming pipeline runs in a background thread. The frontend polls `GET /api/jobs/<job_id>` every 1.5 seconds for progress updates.
+4. **Automatic Temp Cleanup:** Uploaded temporary files are removed in a `finally` block once processing completes.
 
 ---
 

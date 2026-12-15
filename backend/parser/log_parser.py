@@ -6,6 +6,7 @@ line-by-line using generators so that arbitrarily large files never
 need to be loaded entirely into memory.
 """
 
+import os
 import re
 from datetime import datetime
 
@@ -85,41 +86,24 @@ def parse_line(line: str, line_number: int) -> dict | None:
 
 
 def stream_parse(file_path: str, progress_callback=None):
-    """Generator that yields parsed log entry dicts one at a time.
+    """Generator that yields parsed log entry dicts one at a time in a single pass.
 
-    Parameters
-    ----------
-    file_path : str
-        Absolute path to the log file.
-    progress_callback : callable, optional
-        Called with ``(lines_processed, total_lines)`` periodically to
-        report progress.  ``total_lines`` is estimated on the first pass
-        by counting newlines.
-
-    Yields
-    ------
-    dict
-        Parsed log entry (see ``parse_line``).
+    Uses byte-offset progress against file size so large (500 MB–1 GB+) files
+    do not require a second pass to count lines.
     """
-    # Quick line count for progress estimation (cheap first pass)
-    total_lines = 0
-    with open(file_path, "r", encoding="utf-8", errors="replace") as fh:
-        for _ in fh:
-            total_lines += 1
+    file_size = os.path.getsize(file_path) if os.path.exists(file_path) else 0
+    bytes_read = 0
 
-    malformed = 0
     with open(file_path, "r", encoding="utf-8", errors="replace") as fh:
         for idx, raw_line in enumerate(fh, start=1):
+            bytes_read += len(raw_line.encode("utf-8", errors="replace"))
             entry = parse_line(raw_line, idx)
             if entry is None:
-                malformed += 1
                 continue
             yield entry
 
-            # Report progress periodically (every 500 lines)
-            if progress_callback and idx % 500 == 0:
-                progress_callback(idx, total_lines)
+            if progress_callback and idx % 1000 == 0 and file_size > 0:
+                progress_callback(min(bytes_read, file_size), file_size)
 
-    # Final progress tick
     if progress_callback:
-        progress_callback(total_lines, total_lines)
+        progress_callback(file_size or 1, file_size or 1)

@@ -16,8 +16,8 @@ from datetime import datetime, timezone
 
 import config
 from parser.log_parser import stream_parse
-from detection.threat_detector import detect_threats
-from analysis.analyzer import build_report
+from detection.threat_detector import detect_entry, BruteForceTracker
+from analysis.analyzer import ReportAccumulator
 
 # ---------------------------------------------------------------------------
 # Job store (in-memory, thread-safe)
@@ -100,27 +100,30 @@ def _process_job(job_id: str):
         file_path = job["file_path"]
         file_size = os.path.getsize(file_path) if os.path.exists(file_path) else 0
 
-        # --- Stage 1: Parsing (0-50%) --------------------------------
-        def _parse_progress(done, total):
+        # --- Single-Pass Streaming Pipeline (0-95%) ------------------
+        def _stream_progress(done, total):
             if total > 0:
-                pct = int((done / total) * 50)
-                _update(job_id, progress=min(pct, 50))
+                pct = int((done / total) * 90)
+                _update(job_id, progress=min(pct, 90))
 
-        entries: list[dict] = list(stream_parse(file_path, progress_callback=_parse_progress))
-        _update(job_id, progress=50)
+        acc = ReportAccumulator(file_size=file_size)
+        bf_tracker = BruteForceTracker()
+        flagged_lines: set[int] = set()
 
-        # --- Stage 2: Threat Detection (50-80%) ----------------------
-        def _detect_progress(done, total):
-            if total > 0:
-                pct = 50 + int((done / total) * 30)
-                _update(job_id, progress=min(pct, 80))
+        for entry in stream_parse(file_path, progress_callback=_stream_progress):
+            acc.observe_entry(entry)
+            sig_threat = detect_entry(entry)
+            if sig_threat is not None:
+                flagged_lines.add(sig_threat["line_number"])
+                acc.add_threat(sig_threat)
+            for bf_threat in bf_tracker.process(entry):
+                if bf_threat["line_number"] not in flagged_lines:
+                    flagged_lines.add(bf_threat["line_number"])
+                    acc.add_threat(bf_threat)
 
-        threats = detect_threats(entries, progress_callback=_detect_progress)
-        _update(job_id, progress=80)
-
-        # --- Stage 3: Analysis (80-100%) -----------------------------
-        _update(job_id, progress=90)
-        report = build_report(entries, threats, file_size=file_size)
+        # --- Finalize Report (95-100%) -------------------------------
+        _update(job_id, progress=95)
+        report = acc.build()
         report["job_id"] = job_id
         report["status"] = "completed"
 
