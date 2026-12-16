@@ -1,6 +1,8 @@
 # LogLens — Simplified Security Log Analysis
 
-**Live Application:** [https://loglens-6d85.onrender.com](https://loglens-6d85.onrender.com)
+[![Launch Live App](https://img.shields.io/badge/LAUNCH%20LIVE%20APP-%20loglens--6d85.onrender.com-222222?style=for-the-badge&logo=render&logoColor=white)](https://loglens-6d85.onrender.com)
+[![Stack](https://img.shields.io/badge/Stack-Python%20%7C%20Flask%20%7C%20React-555555?style=for-the-badge)](#tech-stack)
+[![Max Upload](https://img.shields.io/badge/Max%20Upload-1%20GB%20Streaming-16a34a?style=for-the-badge)](#performance-note-streaming-vs-loading)
 
 LogLens is an automated **SIEM-lite** (Security Information and Event Management) web application that parses Apache and Nginx server logs to detect attack patterns such as SQL injection, XSS, directory traversal, command injection, scanner activity, and brute-force login attempts.
 
@@ -155,7 +157,7 @@ LogLens is configured in `render.yaml` as a single-service deployment:
 
 Loading a 500 MB–1 GB log file all at once (`file.read()` or `readlines()`) can exhaust server RAM or crash the browser. LogLens handles large files using:
 
-1. **Chunked Upload + Single-Pass Streaming (`stream_parse`):** Uploaded files (up to 1 GB) are streamed to disk in 1 MB chunks (`shutil.copyfileobj`) and processed in a single pass via Python generators, keeping memory usage near-constant without loading all log lines into RAM.
+1. **Gzipped Chunked Upload + Single-Pass Streaming (`stream_parse`):** Files larger than 10 MB are automatically sliced into 5 MB chunks, gzip-compressed in the browser (`CompressionStream`), and uploaded as `application/octet-stream` (keeping every request small and avoiding edge-proxy WAF false positives on attack payloads). On the backend, `stream_parse()` reads the assembled file in a single pass via Python generators, keeping memory usage near-constant up to 1 GB.
 2. **Streaming Detection & Aggregation (`BruteForceTracker`, `ReportAccumulator`):** Signature matching, 5-minute sliding-window 401 tracking, and dashboard aggregations run incrementally per log line.
 3. **Async Background Processing:** `POST /api/upload` immediately returns a `job_id` (`202 Accepted`) while the streaming pipeline runs in a background thread. The frontend polls `GET /api/jobs/<job_id>` every 1.5 seconds for progress updates.
 4. **Automatic Temp Cleanup:** Uploaded temporary files are removed in a `finally` block once processing completes.
@@ -175,7 +177,10 @@ Loading a 500 MB–1 GB log file all at once (`file.read()` or `readlines()`) ca
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `POST` | `/api/upload` | Upload a `.log` or `.txt` file (`multipart/form-data`, field `file`) |
+| `POST` | `/api/upload` | Upload a `.log` or `.txt` file (`<= 10 MB`, `multipart/form-data`, field `file`) |
+| `POST` | `/api/upload/init` | Initialize a chunked upload session for large files (`> 10 MB`) |
+| `POST` | `/api/upload/chunk` | Upload a 5 MB raw or gzipped `application/octet-stream` chunk |
+| `POST` | `/api/upload/complete` | Finalize chunked upload and start the async analysis job |
 | `POST` | `/api/demo` | Start analysis of the built-in `demo.log` |
 | `GET` | `/api/jobs/<job_id>` | Poll job status (`queued`, `processing`, `completed`, `failed`) and `progress` |
 | `GET` | `/api/jobs/<job_id>/report` | Fetch full JSON analysis report when `completed` |
