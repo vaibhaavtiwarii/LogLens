@@ -10,6 +10,7 @@ Run with:
 """
 
 import csv
+import gzip
 import io
 import os
 import shutil
@@ -141,16 +142,25 @@ def upload_init():
 @app.route("/api/upload/chunk", methods=["POST"])
 def upload_chunk():
     """Append a binary chunk (<= 10 MB) to an active chunked upload."""
-    upload_id = request.form.get("upload_id", "")
+    upload_id = request.headers.get("X-Upload-Id") or request.form.get("upload_id", "")
     if not _is_valid_uuid(upload_id) or upload_id not in _CHUNK_UPLOADS:
         return jsonify({"error": "Invalid or expired upload ID"}), 400
 
-    if "chunk" not in request.files:
+    if "chunk" in request.files:
+        data = request.files["chunk"].read()
+    else:
+        data = request.get_data()
+
+    if not data:
         return jsonify({"error": "Missing chunk data"}), 400
 
+    if request.headers.get("X-Chunk-Encoding") == "gzip":
+        try:
+            data = gzip.decompress(data)
+        except OSError:
+            return jsonify({"error": "Invalid gzip chunk"}), 400
+
     session = _CHUNK_UPLOADS[upload_id]
-    chunk_file = request.files["chunk"]
-    data = chunk_file.read()
     new_size = session["bytes"] + len(data)
     if new_size > config.MAX_CONTENT_LENGTH:
         # Clean up oversized partial file

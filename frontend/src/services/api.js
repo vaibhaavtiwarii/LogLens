@@ -1,6 +1,6 @@
 const API_BASE = '/api';
 const CHUNK_THRESHOLD_BYTES = 10 * 1024 * 1024; // 10 MB
-const CHUNK_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB per chunk (safe under proxy limits)
+const CHUNK_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB per chunk
 
 async function handleResponse(res) {
   const data = await res.json().catch(() => ({}));
@@ -8,6 +8,15 @@ async function handleResponse(res) {
     throw new Error(data.error || `Request failed with status ${res.status}`);
   }
   return data;
+}
+
+async function compressChunk(blob) {
+  if (typeof CompressionStream === 'undefined') {
+    return { body: blob, encoding: null };
+  }
+  const stream = blob.stream().pipeThrough(new CompressionStream('gzip'));
+  const buffer = await new Response(stream).arrayBuffer();
+  return { body: buffer, encoding: 'gzip' };
 }
 
 export const uploadLog = async (file, onUploadProgress) => {
@@ -35,13 +44,20 @@ export const uploadLog = async (file, onUploadProgress) => {
   while (offset < file.size) {
     const end = Math.min(offset + CHUNK_SIZE_BYTES, file.size);
     const chunkBlob = file.slice(offset, end);
-    const formData = new FormData();
-    formData.append('upload_id', upload_id);
-    formData.append('chunk', chunkBlob, file.name);
+    const { body, encoding } = await compressChunk(chunkBlob);
+
+    const headers = {
+      'Content-Type': 'application/octet-stream',
+      'X-Upload-Id': upload_id,
+    };
+    if (encoding) {
+      headers['X-Chunk-Encoding'] = encoding;
+    }
 
     const chunkRes = await fetch(`${API_BASE}/upload/chunk`, {
       method: 'POST',
-      body: formData,
+      headers,
+      body,
     });
     await handleResponse(chunkRes);
 
